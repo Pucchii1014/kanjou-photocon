@@ -503,6 +503,8 @@ const HON_EVERY = C.honorableEvery || 0;          // 佳作の目安：応募何
 const canPick = () => !(C.noPick || []).includes(judge);   // 一次審査で選ばない人（主催など）
 const AWARDS = C.awards || {};          // その審査員だけが持つ賞（選ぶ点数とは別枠。1つの賞につき1点）
 const TAG = C.tag;
+// タグの見分け：全角の「ＶＲＣ」や、タグの後ろに「作品名」がくっついた書き方も、同じタグとして数える（12/14。応募もれを防ぐため）
+const hasTag = e => (e.hashtags || []).some(h => h.normalize("NFKC").toLowerCase().startsWith(TAG.normalize("NFKC").toLowerCase()));
 const ENTRY_START = C.entryStart, ENTRY_DEADLINE = C.entryDeadline;
 const MAX_PER = C.maxPerPerson || 0;    // 1人が応募できる点数。こえた人は主催が見てどれを外すか決める
 // 投票（選考のあと、みんなの選出から順位を付ける）。候補はデータの vote_pool で入る
@@ -522,14 +524,14 @@ const same = (a, b) => (a || "").toLowerCase() === (b || "").toLowerCase();
 const ENTRIES = (window.ENTRIES || []).map(e => {
   const reasons = [];
   if (!e.image_count) reasons.push("画像なし（動画かもしれません）");
-  if (!(e.hashtags||[]).includes(TAG)) reasons.push("コンテストのタグなし");
+  if (!hasTag(e)) reasons.push("コンテストのタグなし");
   const isJudge = (C.excludeAccounts || []).some(h => same(h, e.author));
   const noQuoteOut = C.quoteRequired && !e.quotes_announcement;
   const t = e.posted_at_jst || "";
   const lateOut = t > ENTRY_DEADLINE;
   const earlyOut = t < ENTRY_START;
   // 写真もタグもない投稿は応募ではない（審査員のあいさつや感想の引用など）
-  const chatter = !e.image_count && !(e.hashtags||[]).includes(TAG);
+  const chatter = !e.image_count && !hasTag(e);
   const autoOut = isJudge || noQuoteOut || lateOut || earlyOut || chatter;
   if (isJudge) reasons.push("主催の投稿（審査対象外）");
   if (noQuoteOut) reasons.push("告知ポストの引用なし（引用＋タグで応募になります）");
